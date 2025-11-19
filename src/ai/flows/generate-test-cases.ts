@@ -39,9 +39,9 @@ const generateTestCasesPrompt = ai.definePrompt({
 
   Language: {{{language}}}
   Code:
-  ```{{{language}}}
+  \`\`\`{{language}}
   {{{code}}}
-  ```
+  \`\`\`
 
   Return the test cases in a structured format.
 `,
