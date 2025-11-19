@@ -59,8 +59,9 @@ export function MainSidebar() {
       <SidebarMenu className="flex-1 px-4">
         {menuItems.map(({ href, label, icon: Icon }) => (
           <SidebarMenuItem key={href}>
-            <Link href={href} passHref legacyBehavior>
+            <Link href={href} passHref>
               <SidebarMenuButton
+                as="a"
                 isActive={pathname === href}
                 tooltip={label}
               >
