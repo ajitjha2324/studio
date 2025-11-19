@@ -1,0 +1,297 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the AlgoAce platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "User's email address.",
+          "format": "email"
+        },
+        "name": {
+          "type": "string",
+          "description": "User's display name."
+        },
+        "creationDate": {
+          "type": "string",
+          "description": "Date and time the user account was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "name",
+        "creationDate"
+      ]
+    },
+    "CodeSnippet": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CodeSnippet",
+      "type": "object",
+      "description": "Represents a code snippet created or used within the platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the code snippet."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who created the snippet. (Relationship: User 1:N CodeSnippet)"
+        },
+        "language": {
+          "type": "string",
+          "description": "Programming language of the code snippet."
+        },
+        "code": {
+          "type": "string",
+          "description": "The actual code content of the snippet."
+        },
+        "creationDate": {
+          "type": "string",
+          "description": "Date and time the code snippet was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "language",
+        "code",
+        "creationDate"
+      ]
+    },
+    "DSAProblem": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "DSAProblem",
+      "type": "object",
+      "description": "Represents a Data Structures and Algorithms (DSA) problem.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the DSA problem."
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the DSA problem."
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of the DSA problem."
+        },
+        "topic": {
+          "type": "string",
+          "description": "Topic or category of the DSA problem (e.g., Arrays, Linked Lists, Trees)."
+        },
+        "difficulty": {
+          "type": "string",
+          "description": "Difficulty level of the DSA problem (e.g., Easy, Medium, Hard)."
+        },
+        "inputFormat": {
+          "type": "string",
+          "description": "Format of the input for the problem."
+        },
+        "outputFormat": {
+          "type": "string",
+          "description": "Format of the expected output for the problem."
+        },
+        "constraints": {
+          "type": "string",
+          "description": "Constraints or limitations on the input values."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "topic",
+        "difficulty",
+        "inputFormat",
+        "outputFormat",
+        "constraints"
+      ]
+    },
+    "TestCase": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "TestCase",
+      "type": "object",
+      "description": "Represents a test case for a DSA problem or code snippet.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the test case."
+        },
+        "dsaProblemId": {
+          "type": "string",
+          "description": "Reference to the DSA Problem this test case belongs to. (Relationship: DSAProblem 1:N TestCase)"
+        },
+        "input": {
+          "type": "string",
+          "description": "Input values for the test case."
+        },
+        "expectedOutput": {
+          "type": "string",
+          "description": "Expected output for the given input."
+        },
+        "testCaseType": {
+          "type": "string",
+          "description": "Type of test case (e.g., Basic, Edge, Large Input, Randomized)."
+        }
+      },
+      "required": [
+        "id",
+        "dsaProblemId",
+        "input",
+        "expectedOutput",
+        "testCaseType"
+      ]
+    },
+    "CollaborationSession": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CollaborationSession",
+      "type": "object",
+      "description": "Represents a real-time collaboration session between users.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the collaboration session."
+        },
+        "user1Id": {
+          "type": "string",
+          "description": "Reference to the first user in the collaboration. (Relationship: User 1:N CollaborationSession)"
+        },
+        "user2Id": {
+          "type": "string",
+          "description": "Reference to the second user in the collaboration. (Relationship: User 1:N CollaborationSession)"
+        },
+        "codeSnippetId": {
+          "type": "string",
+          "description": "Reference to the Code Snippet being collaborated on. (Relationship: CodeSnippet 1:N CollaborationSession)"
+        },
+        "startTime": {
+          "type": "string",
+          "description": "Date and time the collaboration session started.",
+          "format": "date-time"
+        },
+        "endTime": {
+          "type": "string",
+          "description": "Date and time the collaboration session ended (nullable).",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "user1Id",
+        "user2Id",
+        "codeSnippetId",
+        "startTime"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles. Path-based ownership enforced via the {userId} parameter.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/code_snippets/{codeSnippetId}",
+        "definition": {
+          "entityName": "CodeSnippet",
+          "schema": {
+            "$ref": "#/backend/entities/CodeSnippet"
+          },
+          "description": "Stores code snippets created by a specific user. Path-based ownership is enforced by the `/users/{userId}` path.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "codeSnippetId",
+              "description": "The unique identifier of the code snippet."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/dsa_problems/{dsaProblemId}",
+        "definition": {
+          "entityName": "DSAProblem",
+          "schema": {
+            "$ref": "#/backend/entities/DSAProblem"
+          },
+          "description": "Stores DSA problems.  No explicit ownership; managed by admins (DBAC via separate /roles_admin/{uid} collection).",
+          "params": [
+            {
+              "name": "dsaProblemId",
+              "description": "The unique identifier of the DSA problem."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/dsa_problems/{dsaProblemId}/test_cases/{testCaseId}",
+        "definition": {
+          "entityName": "TestCase",
+          "schema": {
+            "$ref": "#/backend/entities/TestCase"
+          },
+          "description": "Stores test cases associated with a specific DSA problem.  Inherits admin access from the parent DSA problem (DBAC via separate /roles_admin/{uid} collection).",
+          "params": [
+            {
+              "name": "dsaProblemId",
+              "description": "The unique identifier of the parent DSA problem."
+            },
+            {
+              "name": "testCaseId",
+              "description": "The unique identifier of the test case."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/collaboration_sessions/{collaborationSessionId}",
+        "definition": {
+          "entityName": "CollaborationSession",
+          "schema": {
+            "$ref": "#/backend/entities/CollaborationSession"
+          },
+          "description": "Stores collaboration sessions. Includes denormalized 'user1Id' and 'user2Id' for authorization independence.",
+          "params": [
+            {
+              "name": "collaborationSessionId",
+              "description": "The unique identifier of the collaboration session."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure prioritizes authorization independence and clarity for secure and scalable data management. User-owned data is stored under `/users/{userId}` for simple path-based ownership rules. DSA problems are stored in a flat `/dsa_problems` collection to avoid unnecessary hierarchy. Code snippets are stored as user owned data under `/users/{userId}/code_snippets`. Test cases are stored as subcollections of DSA problems. Collaboration sessions are stored in `/collaboration_sessions` with denormalized `user1Id` and `user2Id` fields for direct authorization checks. This structure avoids `get()` calls in security rules, enabling atomic operations and easier debugging, and ensures that all documents in a collection share the same security requirements. Path-based ownership and collection segregation simplify security rules and improve query performance, achieving Authorization Independence (CRITICAL) via denormalization of authorization context and supporting the required QAPs (Rules are not Filters) using segregation and/or membership models."
+  }
+}

@@ -1,0 +1,126 @@
+/**
+ * @file Firestore Security Rules
+ * @description This ruleset enforces a strict user-ownership model for user profiles and code snippets,
+ *              while providing public read access to DSA problems. Collaboration sessions are secured
+ *              through a shared access model based on denormalized user IDs.
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores user profiles, with access restricted to the owning user.
+ * - /users/{userId}/code_snippets/{codeSnippetId}: Stores code snippets, with access restricted to the owning user.
+ * - /dsa_problems/{dsaProblemId}: Stores DSA problems, with public read access and owner-only writes.
+ * - /dsa_problems/{dsaProblemId}/test_cases/{testCaseId}: Stores test cases associated with DSA problems; write access restricted to owners of the parent problem.
+ * - /collaboration_sessions/{collaborationSessionId}: Stores collaboration sessions, with access granted to participants (user1 and user2).
+ *
+ * Key Security Decisions:
+ * - Users can only access their own user profiles and code snippets.
+ * - DSA problems are publicly readable, but write access is restricted to owners (assumed to be managed via a separate admin role).
+ * - Collaboration sessions are accessible to the two users involved.
+ * - Listing users is disallowed.
+ *
+ * Denormalization for Authorization:
+ * - Collaboration sessions denormalize `user1Id` and `user2Id` onto the document to enable direct authorization checks without `get()` calls.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Controls access to user profile documents.
+     * @path /users/{userId}
+     * @allow (create) - If the authenticated user's ID matches the {userId} and the user creates the initial record.
+     * @allow (get, update, delete) - If the authenticated user's ID matches the {userId}.
+     * @deny (list) - Listing users is not allowed.
+     * @deny (create) - If the authenticated user's ID does not match the {userId}.
+     * @deny (update, delete) - If the authenticated user's ID does not match the {userId}.
+     * @principle Enforces document ownership and restricts listing of users.
+     */
+    match /users/{userId} {
+      // Users can only read their own profile
+      allow get: if isSignedIn() && isOwner(userId);
+      // Prevent listing all users
+      allow list: if false;
+      // Users can create their own profile if the userId matches their auth.uid
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == request.auth.uid;
+      // Users can update their own profile if they are signed in and own the profile
+      allow update: if isSignedIn() && isOwner(userId) && resource != null && request.resource.data.id == resource.data.id;
+      // Users can delete their own profile if they are signed in and own the profile
+      allow delete: if isSignedIn() && isExistingOwner(userId) && request.auth.uid == userId;
+    }
+
+    /**
+     * @description Controls access to code snippets for a specific user.
+     * @path /users/{userId}/code_snippets/{codeSnippetId}
+     * @allow (create, get, update, delete, list) - If the authenticated user's ID matches the {userId}.
+     * @deny (create) - If the authenticated user's ID does not match the {userId}.
+     * @deny (get, update, delete, list) - If the authenticated user's ID does not match the {userId}.
+     * @principle Enforces document ownership.
+     */
+    match /users/{userId}/code_snippets/{codeSnippetId} {
+      // Only the owner can read, create, update, and delete their code snippets
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isSignedIn() && isOwner(userId) && resource != null && request.resource.data.userId == userId;
+      allow delete: if isSignedIn() && isExistingOwner(userId) && request.auth.uid == userId;
+    }
+
+    /**
+     * @description Controls access to DSA problems.
+     * @path /dsa_problems/{dsaProblemId}
+     * @allow (get, list) - Any user can read/list DSA problems.
+     * @allow (create, update, delete) - Restricted to admins (TODO: Implement admin check via separate collection).
+     * @deny (create, update, delete) - Non-admin users cannot create/update/delete DSA problems.
+     * @principle Allows public read access with restricted write access.
+     */
+    match /dsa_problems/{dsaProblemId} {
+      // Everyone can read DSA problems
+      allow get, list: if true;
+      // Only admins can create, update, and delete DSA problems
+      allow create, update, delete: if false; // TODO: Add admin validation once the admin role setup is implemented.
+    }
+
+    /**
+     * @description Controls access to test cases for a specific DSA problem.
+     * @path /dsa_problems/{dsaProblemId}/test_cases/{testCaseId}
+     * @allow (get, list) - Any user can read/list test cases.
+     * @allow (create, update, delete) - Restricted to admins (TODO: Implement admin check via separate collection).
+     * @deny (create, update, delete) - Non-admin users cannot create/update/delete test cases.
+     * @principle Allows public read access with restricted write access.
+     */
+    match /dsa_problems/{dsaProblemId}/test_cases/{testCaseId} {
+      // Everyone can read test cases
+      allow get, list: if true;
+      // Only admins can create, update, and delete test cases
+      allow create, update, delete: if false; // TODO: Add admin validation once the admin role setup is implemented.
+    }
+
+    /**
+     * @description Controls access to collaboration sessions.
+     * @path /collaboration_sessions/{collaborationSessionId}
+     * @allow (create, get, update, delete, list) - If the authenticated user is one of the participants (user1 or user2).
+     * @deny (create, get, update, delete, list) - If the authenticated user is not one of the participants.
+     * @principle Enforces shared access based on membership in the collaboration session.
+     */
+    match /collaboration_sessions/{collaborationSessionId} {
+      // Only user1 and user2 can read, create, update, and delete collaboration sessions
+      allow get: if isSignedIn() && (resource.data.user1Id == request.auth.uid || resource.data.user2Id == request.auth.uid);
+      allow list: if isSignedIn() && (resource.data.user1Id == request.auth.uid || resource.data.user2Id == request.auth.uid);
+      allow create: if isSignedIn() && (request.resource.data.user1Id == request.auth.uid || request.resource.data.user2Id == request.auth.uid);
+      allow update: if isSignedIn() && resource != null && (resource.data.user1Id == request.auth.uid || resource.data.user2Id == request.auth.uid);
+      allow delete: if isSignedIn() && resource != null && (resource.data.user1Id == request.auth.uid || resource.data.user2Id == request.auth.uid);
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isExistingOwner(userId) {
+      return isSignedIn() && isOwner(userId) && resource != null;
+    }
+  }
+}
